@@ -406,10 +406,13 @@ public final class MainActivity extends Activity {
 
   @Override protected void onDestroy() {
     if (filePicker != null) filePicker.onReceiveValue(null);
-    if (http != null) http.close();
-    if (files != null) files.close();
+    // TLS 连接关闭也可能发送数据，必须与文件清理一起留在 I/O 线程。
+    io.execute(() -> {
+      if (http != null) http.close();
+      if (files != null) files.close();
+    });
     stopService(new Intent(this, GenerationService.class));
-    io.shutdownNow();
+    io.shutdown();
     if (webView != null) { webView.stopLoading(); webView.destroy(); }
     super.onDestroy();
   }

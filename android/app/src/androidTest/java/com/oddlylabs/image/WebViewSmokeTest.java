@@ -72,6 +72,12 @@ public class WebViewSmokeTest {
     UiDevice.getInstance(instrumentation).click(offset[0] + (int) (point.getDouble("x") * point.getDouble("ratio")), offset[1] + (int) (point.getDouble("y") * point.getDouble("ratio")));
   }
 
+  private void reload() throws Exception {
+    evaluate("window.__oddlyBeforeReload = true");
+    instrumentation.runOnMainSync(() -> webView.reload());
+    waitFor("window.__oddlyBeforeReload !== true && window.OddlyAndroid && document.querySelector('[contenteditable=true]')");
+  }
+
   private JSONObject asyncResult(String expression) throws Exception {
     evaluate("window.__oddlyResult = null; (async () => { try { window.__oddlyResult = { value: await (" + expression + ") } } catch (error) { window.__oddlyResult = { error: String(error) } } })()");
     waitFor("window.__oddlyResult !== null");
@@ -91,8 +97,7 @@ public class WebViewSmokeTest {
       waitFor("window.OddlyAndroid && document.querySelector('[contenteditable=true]')");
       assertEquals("true", evaluate("window.isSecureContext"));
       evaluate("localStorage.setItem('dismissed-announcements', JSON.stringify(['2026-11-seedream', '2026-10-desktop-client']))");
-      instrumentation.runOnMainSync(() -> webView.reload());
-      waitFor("window.OddlyAndroid && document.querySelector('[contenteditable=true]')");
+      reload();
 
       Bitmap bitmap = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888);
       bitmap.eraseColor(0xff3b82f6);
@@ -101,6 +106,7 @@ public class WebViewSmokeTest {
       bitmap.recycle();
       byte[] png = image.toByteArray();
       String base = server.url("/").toString();
+      assertEquals("原生 fetch 未安装：" + evaluate("fetch.toString()"), "true", evaluate("fetch.toString().includes('httpOpen')"));
 
       server.enqueue(new MockResponse().setBody("data: first\n\ndata: second\n\n").addHeader("Content-Type", "text/event-stream").throttleBody(13, 2, TimeUnit.SECONDS));
       JSONObject streaming = asyncResult("(async () => { const response = await fetch('" + base + "stream'); const reader = response.body.getReader(); const chunk = await reader.read(); await reader.cancel(); return new TextDecoder().decode(chunk.value) })()");
@@ -156,7 +162,7 @@ public class WebViewSmokeTest {
       if ("true".equals(evaluate("Boolean(document.querySelector('#app-dialogs').lastElementChild)"))) {
         assertEquals("true", evaluate("window.OddlyAndroid.handleBack()"));
       }
-      instrumentation.runOnMainSync(() -> webView.reload());
+      reload();
       waitFor("[...document.querySelectorAll('img')].some((image) => image.src.startsWith('blob:') && image.naturalWidth > 0)");
       assertEquals("true", evaluate("document.documentElement.scrollWidth <= innerWidth"));
       evaluate("localStorage.setItem('oddly-upgrade-check', 'preserved')");

@@ -14,6 +14,7 @@ import org.json.JSONObject;
 
 final class NativeFiles implements Closeable {
   private final ContentResolver resolver;
+  private boolean closed;
   private final ConcurrentHashMap<String, Destination> destinations = new ConcurrentHashMap<>();
 
   private static final class Destination {
@@ -24,7 +25,8 @@ final class NativeFiles implements Closeable {
 
   NativeFiles(ContentResolver resolver) { this.resolver = resolver; }
 
-  JSONObject open(Uri uri) throws IOException, JSONException {
+  synchronized JSONObject open(Uri uri) throws IOException, JSONException {
+    if (closed) throw new IOException("文件保存已关闭");
     OutputStream output = resolver.openOutputStream(uri, "wt");
     if (output == null) throw new IOException("无法打开保存位置");
     String id = UUID.randomUUID().toString();
@@ -60,7 +62,8 @@ final class NativeFiles implements Closeable {
     }
   }
 
-  @Override public void close() {
+  @Override public synchronized void close() {
+    closed = true;
     for (String id : destinations.keySet()) {
       try { abort(id); }
       catch (IOException error) { android.util.Log.w("OddlyImage", "清理未完成的保存失败", error); }

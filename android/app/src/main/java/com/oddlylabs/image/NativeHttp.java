@@ -23,6 +23,7 @@ import org.json.JSONObject;
 final class NativeHttp implements Closeable {
   private static final int CHUNK_SIZE = 64 * 1024;
   private final File cacheDir;
+  private boolean closed;
   private final OkHttpClient client = new OkHttpClient.Builder()
     .connectTimeout(30, TimeUnit.SECONDS)
     .readTimeout(0, TimeUnit.SECONDS)
@@ -56,7 +57,8 @@ final class NativeHttp implements Closeable {
     this.cacheDir = cacheDir;
   }
 
-  JSONObject open(JSONObject args) throws IOException, JSONException {
+  synchronized JSONObject open(JSONObject args) throws IOException, JSONException {
+    if (closed) throw new IOException("网络连接已关闭");
     String url = args.getString("url");
     if (!url.matches("(?i)^https?://.+")) throw new IOException("仅支持 HTTP 或 HTTPS 地址");
     Request.Builder request = new Request.Builder().url(url);
@@ -157,7 +159,8 @@ final class NativeHttp implements Closeable {
     return exchanges.size();
   }
 
-  @Override public void close() {
+  @Override public synchronized void close() {
+    closed = true;
     for (String id : exchanges.keySet()) cancel(id);
     client.dispatcher().cancelAll();
     client.connectionPool().evictAll();
