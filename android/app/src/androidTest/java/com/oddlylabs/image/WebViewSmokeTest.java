@@ -127,7 +127,7 @@ public class WebViewSmokeTest {
       evaluate("(() => { const input = document.querySelector('[contenteditable=true]'); input.textContent = '画一只蓝色小猫'; input.dispatchEvent(new Event('input', { bubbles: true })) })()");
       waitFor("!document.querySelector('button[aria-label=生成图像]').disabled");
       evaluate("document.querySelector('button[aria-label=生成图像]').click()");
-      waitFor("[...document.querySelectorAll('img')].some((image) => image.src.startsWith('blob:') && image.naturalWidth > 0)");
+      waitFor("[...document.querySelectorAll('.gallery-card img[data-image-id]')].some((image) => image.complete && image.naturalWidth > 0)");
       RecordedRequest generation = server.takeRequest(10, TimeUnit.SECONDS);
       assertNotNull(generation);
       assertTrue(generation.getPath().endsWith("/images/generations"));
@@ -172,7 +172,7 @@ public class WebViewSmokeTest {
         assertEquals("true", evaluate("window.OddlyAndroid.handleBack()"));
       }
       reload();
-      waitFor("[...document.querySelectorAll('img')].some((image) => image.src.startsWith('blob:') && image.naturalWidth > 0)");
+      waitFor("[...document.querySelectorAll('.gallery-card img[data-image-id]')].some((image) => image.complete && image.naturalWidth > 0)");
       assertEquals("true", evaluate("document.documentElement.scrollWidth <= innerWidth"));
       evaluate("localStorage.setItem('oddly-upgrade-check', 'preserved')");
 

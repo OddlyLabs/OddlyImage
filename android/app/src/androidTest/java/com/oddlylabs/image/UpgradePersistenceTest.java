@@ -40,7 +40,7 @@ public class UpgradePersistenceTest {
         CountDownLatch done = new CountDownLatch(1);
         AtomicReference<String> result = new AtomicReference<>();
         instrumentation.runOnMainSync(() -> view.get().evaluateJavascript(
-          "Boolean(document.querySelector('button[aria-label=生成图像]') && [...document.querySelectorAll('img')].some((image) => image.src.startsWith('blob:') && image.naturalWidth > 0) && localStorage.getItem('oddly-upgrade-check') === 'preserved')",
+          "Boolean(document.querySelector('button[aria-label=生成图像]') && document.querySelector('.gallery-card') && [...document.querySelectorAll('.gallery-card img[data-image-id]')].some((image) => image.complete && image.naturalWidth > 0) && localStorage.getItem('oddly-upgrade-check') === 'preserved')",
           (value) -> { result.set(value); done.countDown(); }));
         assertTrue(done.await(10, TimeUnit.SECONDS));
         if ("true".equals(result.get())) return;
