@@ -7,6 +7,10 @@ on:
         description: '运行实际 Android WebView 验证'
         type: boolean
         default: true
+      signed:
+        description: '构建签名安装包（需配置签名 Secrets）'
+        type: boolean
+        default: false
   push:
     tags: ['android-v*']
 
@@ -78,7 +82,8 @@ jobs:
             android/tools/test-results
 
   release:
-    if: startsWith(github.ref, 'refs/tags/android-v')
+    name: Signed APK
+    if: startsWith(github.ref, 'refs/tags/android-v') || (github.event_name == 'workflow_dispatch' && inputs.signed)
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -98,6 +103,7 @@ jobs:
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
       - uses: gradle/actions/setup-gradle@v4
+      - run: sdkmanager 'platforms;android-36' 'build-tools;35.0.0'
       - run: npm ci && node android/scripts/build-web.mjs
       - name: Build signed APK
         env:
@@ -111,7 +117,14 @@ jobs:
           export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/oddly-release.jks"
           cd android
           ./gradlew :app:assembleRelease --console=plain
+      - name: Verify APK signature
+        run: '"$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs android/app/build/outputs/apk/release/app-release.apk'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OddlyImage-signed
+          path: android/app/build/outputs/apk/release/app-release.apk
       - name: Publish APK
+        if: startsWith(github.ref, 'refs/tags/android-v')
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}

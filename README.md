@@ -27,6 +27,8 @@
 
 > 💡 **提示**：Vercel 体验版使用 `.dev` 域名，受安全策略限制通常只能调用 HTTPS 接口。需要调用内网或本地 HTTP API 时，请使用 GitHub Pages 版本或自行部署。
 
+Android 用户请参阅 [Oddly Image Android 安装与构建说明](android/README.md)。
+
 ---
 
 ## ❤️ 赞助商
