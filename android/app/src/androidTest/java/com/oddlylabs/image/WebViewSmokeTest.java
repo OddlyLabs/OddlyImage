@@ -159,6 +159,7 @@ public class WebViewSmokeTest {
       instrumentation.runOnMainSync(() -> webView.reload());
       waitFor("[...document.querySelectorAll('img')].some((image) => image.src.startsWith('blob:') && image.naturalWidth > 0)");
       assertEquals("true", evaluate("document.documentElement.scrollWidth <= innerWidth"));
+      evaluate("localStorage.setItem('oddly-upgrade-check', 'preserved')");
 
       Bitmap screenshot = instrumentation.getUiAutomation().takeScreenshot();
       File artifact = new File(activity.getExternalFilesDir(null), "android-gallery.png");

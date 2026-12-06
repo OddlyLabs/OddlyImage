@@ -62,10 +62,7 @@ jobs:
           target: google_apis
           profile: pixel_6
           disable-animations: true
-          script: |
-            android/gradlew -p android :app:connectedDebugAndroidTest --console=plain
-            mkdir -p android/app/build/reports/screenshots
-            adb pull /sdcard/Android/data/com.oddlylabs.image/files/android-gallery.png android/app/build/reports/screenshots/
+          script: bash android/scripts/check-device.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:

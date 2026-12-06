@@ -96,7 +96,13 @@ public final class MainActivity extends Activity {
     files = new NativeFiles(getContentResolver());
     captureImportLink(getIntent());
 
-    if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+    android.content.pm.PackageInfo engine = WebView.getCurrentWebViewPackage();
+    int engineVersion = 0;
+    if (engine != null && engine.versionName != null) {
+      try { engineVersion = Integer.parseInt(engine.versionName.split("\\.")[0]); }
+      catch (NumberFormatException ignored) { }
+    }
+    if (engineVersion < 105 || !WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
       new AlertDialog.Builder(this).setTitle("请更新 Android System WebView")
         .setMessage("当前系统网页组件版本过旧，更新后即可使用 Oddly Image。")
         .setPositiveButton("前往更新", (dialog, which) -> openExternal("https://play.google.com/store/apps/details?id=com.google.android.webview"))

@@ -5,7 +5,7 @@
 - 下载：[Android Releases](https://github.com/OddlyLabs/OddlyImage/releases)。安装 `OddlyImage-版本.apk`。
 - 系统：Android 8.0 及以上，需要更新过的 Android System WebView（Chromium 105 及以上）。
 - 首次使用：进入「设置 → API 配置」，填写自己的 API 地址、Key 和模型，然后输入提示词生成图片。
-- 图片及备份保存时由系统选择位置；导入使用系统文件选择器。
+- 图片及备份保存时由系统选择位置；支持文件选择器导入及调用系统相机拍摄参考图。
 - 历史、图片及设置保存在应用私有数据中；覆盖安装保留数据。卸载、清除应用数据会删除它们，换机前请在「设置 → 数据管理」导出备份。
 - 运行任务时提供前台服务保活。允许通知可显示生成及完成通知；系统强行停止或长时间限制后台后，普通同步请求可能中断，异步任务恢复沿用上游行为。
 - 支持 HTTP/HTTPS 自定义 API，推荐 HTTPS。无需为移动端额外部署 CORS 代理。
@@ -56,7 +56,7 @@ cd android
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-浏览器检查运行真实打包前端；模拟原生桥后验证生成、参考图编辑、重启恢复、二进制保存、SSE、取消及 HTTP 错误。Robolectric 检查真实 OkHttp 传输和资源释放。设备检查安装 APK 后，在实际 Android WebView 中验证生成、流式响应、系统文档保存和历史恢复。检查使用本地模拟 API，不消耗真实 API 额度。
+浏览器检查运行真实打包前端；模拟原生桥后验证生成、参考图编辑、重启恢复、二进制保存、SSE、取消及 HTTP 错误。Robolectric 检查真实 OkHttp 传输和资源释放。设备检查安装 APK 后，在实际 Android WebView 中验证生成、流式响应、系统文档保存和历史恢复，再通过 `adb install -r` 覆盖安装验证数据保留。上游同步检查在临时 Git 仓库中模拟功能更新和版本升级。检查使用本地模拟 API，不消耗真实 API 额度。
 
 ## 签名与发布
 
