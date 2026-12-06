@@ -131,8 +131,12 @@ public class WebViewSmokeTest {
       // 系统保存对话框写出的 URI 再交给文件选择器，检查 content:// 图片导入。
       evaluate("window.__oddlySaved = null; window.OddlyAndroid.saveFile(new Blob([Uint8Array.from(atob('" + android.util.Base64.encodeToString(png, android.util.Base64.NO_WRAP) + "'), (char) => char.charCodeAt(0))], { type: 'image/png' }), 'oddly-test-reference.png').then((uri) => window.__oddlySaved = uri)");
       UiDevice device = UiDevice.getInstance(instrumentation);
-      UiObject save = device.findObject(new UiSelector().resourceIdMatches(".*:id/create"));
-      assertTrue("系统保存对话框未打开", save.waitForExists(10000));
+      UiObject save = device.findObject(new UiSelector().textMatches("(?i)save|保存"));
+      if (!save.waitForExists(30000)) {
+        device.dumpWindowHierarchy(new File(activity.getExternalFilesDir(null), "save-dialog.xml"));
+        device.takeScreenshot(new File(activity.getExternalFilesDir(null), "save-dialog.png"));
+        fail("系统保存对话框未打开");
+      }
       save.click();
       waitFor("typeof window.__oddlySaved === 'string'");
       String saved = new org.json.JSONTokener(evaluate("window.__oddlySaved")).nextValue().toString();

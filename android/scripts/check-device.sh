@@ -16,4 +16,6 @@ fi
 adb logcat -d -v threadtime > app/build/reports/device/logcat.txt
 adb exec-out screencap -p > app/build/reports/device/screen.png
 adb pull /sdcard/Android/data/com.oddlylabs.image/files/android-gallery.png app/build/reports/device/ > /dev/null 2>&1 || true
+adb pull /sdcard/Android/data/com.oddlylabs.image/files/save-dialog.xml app/build/reports/device/ > /dev/null 2>&1 || true
+adb pull /sdcard/Android/data/com.oddlylabs.image/files/save-dialog.png app/build/reports/device/ > /dev/null 2>&1 || true
 exit "$result"
