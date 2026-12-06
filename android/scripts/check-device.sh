@@ -11,7 +11,7 @@ fi
 if [[ "$result" -eq 0 ]]; then
   adb shell am instrument -w -r -e verifyUpgrade true -e class com.oddlylabs.image.UpgradePersistenceTest com.oddlylabs.image.test/androidx.test.runner.AndroidJUnitRunner > app/build/reports/device/upgrade.txt
   cat app/build/reports/device/upgrade.txt
-  if ! rg -q 'OK \(1 test\)' app/build/reports/device/upgrade.txt; then result=1; fi
+  if ! grep -Fq 'OK (1 test)' app/build/reports/device/upgrade.txt; then result=1; fi
 fi
 adb logcat -d -v threadtime > app/build/reports/device/logcat.txt
 adb exec-out screencap -p > app/build/reports/device/screen.png

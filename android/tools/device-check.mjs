@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { test } from 'node:test'
 
 for (const failure of ['', 'gradle', 'install', 'upgrade']) {
-  test(`设备验证${failure ? `在 ${failure} 失败后返回非零并收集诊断` : '保留安装包和数据后执行覆盖安装'}`, () => {
+  test(`设备验证${failure ? `在 ${failure} 失败后返回非零并收集诊断` : '不依赖 ripgrep，保留安装包和数据后执行覆盖安装'}`, () => {
     const root = mkdtempSync(join(tmpdir(), 'oddly-device-'))
     const android = join(root, 'android')
     const bin = join(root, 'bin')
@@ -38,8 +38,13 @@ case "$1 $2" in
   'exec-out screencap') printf '设备截图\\n' ;;
 esac
 `)
+      writeFileSync(join(bin, 'rg'), `#!/usr/bin/env bash
+printf 'rg %s\\n' "$*" >> "$ODDLY_DEVICE_LOG"
+exit 127
+`)
       chmodSync(join(android, 'gradlew'), 0o755)
       chmodSync(join(bin, 'adb'), 0o755)
+      chmodSync(join(bin, 'rg'), 0o755)
       const log = join(root, 'commands.log')
       const result = spawnSync('bash', [join(android, 'scripts/check-device.sh')], {
         cwd: root,
@@ -50,6 +55,7 @@ esac
       if (failure) assert.notEqual(result.status, 0, result.stdout + result.stderr)
       else assert.equal(result.status, 0, result.stdout + result.stderr)
       const commands = readFileSync(log, 'utf8')
+      assert.doesNotMatch(commands, /^rg /m)
       assert.match(commands, /gradle :app:connectedDebugAndroidTest -Pandroid\.injected\.androidTest\.leaveApksInstalledAfterRun=true --console=plain/)
       assert.equal(commands.includes('adb install -r'), failure !== 'gradle')
       assert.equal(commands.includes('adb shell am instrument'), !['gradle', 'install'].includes(failure))
