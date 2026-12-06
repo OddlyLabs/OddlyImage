@@ -39,7 +39,7 @@
   globalThis.fetch = async (input, init) => {
     const request = new Request(input, init)
     const url = new URL(request.url)
-    if (!/^https?:$/.test(url.protocol) || url.origin === location.origin) return rawFetch(input, init)
+    if (!/^https?:$/.test(url.protocol) || url.origin === location.origin) return rawFetch(request)
     const signal = request.signal
     if (signal.aborted) throw abortReason(signal)
     let id

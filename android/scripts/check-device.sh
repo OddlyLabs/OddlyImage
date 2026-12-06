@@ -2,7 +2,7 @@
 set -uo pipefail
 cd -- "$(dirname -- "$0")/.."
 mkdir -p app/build/reports/device
-./gradlew :app:connectedDebugAndroidTest --console=plain
+./gradlew :app:connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true --console=plain
 result=$?
 if [[ "$result" -eq 0 ]]; then
   adb install -r app/build/outputs/apk/debug/app-debug.apk

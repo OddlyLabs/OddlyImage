@@ -115,7 +115,12 @@ public class WebViewSmokeTest {
 
       server.enqueue(new MockResponse().setHeader("Content-Type", "application/json").setBody("{\"data\":[{\"b64_json\":\"" + android.util.Base64.encodeToString(png, android.util.Base64.NO_WRAP) + "\"}]}"));
       String query = "provider=openai&apiUrl=" + Uri.encode(base) + "&apiKey=mock&apiMode=images&model=gpt-image-1&profileName=" + Uri.encode("安卓验证");
-      instrumentation.runOnMainSync(() -> activity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("gpt-image-playground://import?" + query))));
+      instrumentation.runOnMainSync(() -> {
+        Intent original = activity.getIntent();
+        activity.onNewIntent(new Intent(Intent.ACTION_VIEW, Uri.parse("gpt-image-playground://import?" + query)));
+        // ActivityScenario 通过启动 Intent 匹配生命周期回调。
+        activity.setIntent(original);
+      });
       waitFor("[...document.querySelectorAll('button')].some((button) => button.textContent.trim() === '导入')");
       evaluate("[...document.querySelectorAll('button')].find((button) => button.textContent.trim() === '导入').click()");
       waitFor("document.querySelector('button[aria-label=生成图像]')");

@@ -141,7 +141,8 @@ export async function downloadImageEntriesAsZip(entries: DownloadImageZipEntry[]
         location = saved
       } else {
         const buffer = zipped.buffer.slice(zipped.byteOffset, zipped.byteOffset + zipped.byteLength) as ArrayBuffer
-        await saveFile(new Blob([buffer], { type: 'application/zip' }), fileName)
+        const saved = await saveFile(new Blob([buffer], { type: 'application/zip' }), fileName)
+        if (!saved) return { successCount: 0, failCount, canceled: true }
       }
     }
 

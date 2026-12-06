@@ -58,6 +58,23 @@ test('桥接：二进制保存、进度、返回键及禁用网页缓存', async
   expect(native.completedSaves[0].bytes.equals(Buffer.from(Uint8Array.from({ length: 500000 }, (_, i) => i % 256)))).toBe(true)
 })
 
+test('桥接：同源 Request 保留请求体、请求头与方法', async ({ page }) => {
+  await installNative(page)
+  await page.route('**/web/native-request-test', (route) => route.fulfill({
+    json: { method: route.request().method(), body: route.request().postData(), header: route.request().headers()['x-test'] },
+  }))
+  await page.goto('/web/index.html')
+  const result = await page.evaluate(async () => {
+    const request = new Request(new URL('/web/native-request-test', location.href), {
+      method: 'POST',
+      body: '同源请求内容',
+      headers: { 'X-Test': 'preserved' },
+    })
+    return await (await fetch(request)).json()
+  })
+  expect(result).toEqual({ method: 'POST', body: '同源请求内容', header: 'preserved' })
+})
+
 test('桥接：SSE 流、远程图片、取消与 HTTP 错误', async ({ page }) => {
   await installNative(page)
   await page.goto('/web/index.html')
