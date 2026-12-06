@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 const root = fileURLToPath(new URL('../..', import.meta.url))
 export default defineConfig({
   testDir: './tests',
+  testMatch: '**/*.pw.mjs',
   timeout: 45000,
   workers: 1,
   reporter: [['list'], ['html', { open: 'never' }]],

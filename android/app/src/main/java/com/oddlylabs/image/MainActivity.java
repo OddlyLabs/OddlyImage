@@ -228,7 +228,13 @@ public final class MainActivity extends Activity {
         return;
       case "theme":
         boolean dark = args.optBoolean("dark");
-        getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        if (Build.VERSION.SDK_INT >= 30) {
+          int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+          android.view.WindowInsetsController controller = getWindow().getInsetsController();
+          if (controller != null) controller.setSystemBarsAppearance(dark ? 0 : mask, mask);
+        } else {
+          getWindow().getDecorView().setSystemUiVisibility(dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
         ((View) webView.getParent()).setBackgroundColor(dark ? Color.rgb(9, 9, 11) : Color.rgb(250, 250, 250));
         reply.send(null, null);
         return;

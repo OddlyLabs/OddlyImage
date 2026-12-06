@@ -2,6 +2,7 @@
 (() => {
   const native = globalThis.OddlyNative
   if (!native) return
+  Object.defineProperty(navigator, 'standalone', { value: true })
   const pending = new Map()
   let sequence = 0
   native.onmessage = (event) => {

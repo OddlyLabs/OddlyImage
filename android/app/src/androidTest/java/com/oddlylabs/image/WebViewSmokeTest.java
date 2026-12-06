@@ -64,6 +64,14 @@ public class WebViewSmokeTest {
     fail("等待超时：" + expression + "；页面：" + evaluate("document.body.innerText"));
   }
 
+  private void tap(String selector) throws Exception {
+    String encoded = evaluate("(() => { const box = document.querySelector(" + JSONObject.quote(selector) + ").getBoundingClientRect(); return JSON.stringify({ x: box.x + box.width / 2, y: box.y + box.height / 2, ratio: devicePixelRatio }) })()");
+    JSONObject point = new JSONObject(new org.json.JSONTokener(encoded).nextValue().toString());
+    int[] offset = new int[2];
+    instrumentation.runOnMainSync(() -> webView.getLocationOnScreen(offset));
+    UiDevice.getInstance(instrumentation).click(offset[0] + (int) (point.getDouble("x") * point.getDouble("ratio")), offset[1] + (int) (point.getDouble("y") * point.getDouble("ratio")));
+  }
+
   private JSONObject asyncResult(String expression) throws Exception {
     evaluate("window.__oddlyResult = null; (async () => { try { window.__oddlyResult = { value: await (" + expression + ") } } catch (error) { window.__oddlyResult = { error: String(error) } } })()");
     waitFor("window.__oddlyResult !== null");
@@ -82,6 +90,9 @@ public class WebViewSmokeTest {
       assertNotNull(webView);
       waitFor("window.OddlyAndroid && document.querySelector('[contenteditable=true]')");
       assertEquals("true", evaluate("window.isSecureContext"));
+      evaluate("localStorage.setItem('dismissed-announcements', JSON.stringify(['2026-11-seedream', '2026-10-desktop-client']))");
+      instrumentation.runOnMainSync(() -> webView.reload());
+      waitFor("window.OddlyAndroid && document.querySelector('[contenteditable=true]')");
 
       Bitmap bitmap = Bitmap.createBitmap(32, 32, Bitmap.Config.ARGB_8888);
       bitmap.eraseColor(0xff3b82f6);
@@ -131,7 +142,10 @@ public class WebViewSmokeTest {
       Instrumentation.ActivityMonitor picker = instrumentation.addMonitor(filter,
         new Instrumentation.ActivityResult(Activity.RESULT_OK, new Intent().setData(Uri.parse(saved)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)), true);
       try {
-        evaluate("document.querySelector('input[type=file][accept=\"image/*\"]').click()");
+        tap("[data-add-image-menu] > button");
+        waitFor("[...document.querySelectorAll('[data-add-image-menu] button')].some((button) => button.textContent.includes('上传图片'))");
+        evaluate("window.__oddlyUploadButton = [...document.querySelectorAll('[data-add-image-menu] button')].find((button) => button.textContent.includes('上传图片')); window.__oddlyUploadButton.id = 'oddly-upload-test'");
+        tap("#oddly-upload-test");
         waitFor("document.querySelector('button[aria-label=查看参考图]')");
         assertTrue("文件选择器未调用", picker.getHits() > 0);
       } finally { instrumentation.removeMonitor(picker); }
