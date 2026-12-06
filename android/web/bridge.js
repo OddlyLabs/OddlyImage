@@ -32,6 +32,9 @@
   const abortReason = (signal) => signal?.reason ?? new DOMException('请求已停止', 'AbortError')
   const rawFetch = globalThis.fetch.bind(globalThis)
   const chunkSize = 192 * 1024
+  const abandonedBodies = typeof FinalizationRegistry === 'function'
+    ? new FinalizationRegistry((id) => void call('httpCancel', { id }).catch(() => {}))
+    : null
 
   globalThis.fetch = async (input, init) => {
     const request = new Request(input, init)
@@ -42,6 +45,7 @@
     let id
     let controller
     let settled = false
+    const token = {}
     const cancel = () => {
       if (id) void call('httpCancel', { id }).catch(() => {})
     }
@@ -49,6 +53,7 @@
       if (settled) return
       settled = true
       signal.removeEventListener('abort', onAbort)
+      abandonedBodies?.unregister(token)
     }
     const onAbort = () => {
       cancel()
@@ -77,23 +82,26 @@
       if (signal.aborted) throw abortReason(signal)
       const nullBody = request.method === 'HEAD' || [204, 205, 304].includes(head.status)
       if (nullBody) { cancel(); settle() }
+      const pull = async (ctrl) => {
+        try {
+          const chunk = await call('httpRead', { id })
+          if (settled) return
+          if (chunk.done) { settle(); ctrl.close() }
+          else ctrl.enqueue(decode(chunk.data))
+        } catch (error) {
+          if (settled) return
+          settle()
+          cancel()
+          ctrl.error(signal.aborted ? abortReason(signal) : new TypeError(error.message))
+        }
+      }
       const stream = nullBody ? null : new ReadableStream({
         start(ctrl) { controller = ctrl },
-        async pull(ctrl) {
-          try {
-            const chunk = await call('httpRead', { id })
-            if (settled) return
-            if (chunk.done) { settle(); ctrl.close() }
-            else ctrl.enqueue(decode(chunk.data))
-          } catch (error) {
-            if (settled) return
-            settle()
-            cancel()
-            ctrl.error(signal.aborted ? abortReason(signal) : new TypeError(error.message))
-          }
-        },
+        pull,
         cancel() { settle(); cancel() },
       }, { highWaterMark: 0 })
+      // 登记 JS 算法函数，避免 WebView 回收 Response 的原生包装对象时误取消活跃读取。
+      if (stream) abandonedBodies?.register(pull, id, token)
       const response = new Response(stream, { status: head.status, statusText: head.statusText, headers: head.headers })
       Object.defineProperties(response, {
         url: { value: head.url },

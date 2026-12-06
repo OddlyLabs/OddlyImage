@@ -2,6 +2,6 @@
   "name": "oddly-image-android-checks",
   "private": true,
   "type": "module",
-  "scripts": { "test": "playwright test" },
+  "scripts": { "test": "node --test sync-check.mjs && playwright test" },
   "devDependencies": { "@playwright/test": "1.65.2" }
 }
