@@ -14,6 +14,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.MediaStore;
 import android.view.View;
 import android.view.WindowInsets;
 import android.webkit.ConsoleMessage;
@@ -31,6 +32,9 @@ import androidx.webkit.JavaScriptReplyProxy;
 import androidx.webkit.WebViewAssetLoader;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.IOException;
 import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.concurrent.ExecutorService;
@@ -44,6 +48,7 @@ public final class MainActivity extends Activity {
   private static final int PICK_FILE = 10;
   private static final int SAVE_FILE = 11;
   private static final int NOTIFY_PERMISSION = 12;
+  private static final int TAKE_PHOTO = 13;
   private final Handler main = new Handler(Looper.getMainLooper());
   private final ExecutorService io = Executors.newCachedThreadPool();
   private final ArrayDeque<SaveRequest> saveQueue = new ArrayDeque<>();
@@ -51,6 +56,7 @@ public final class MainActivity extends Activity {
   private NativeHttp http;
   private NativeFiles files;
   private ValueCallback<Uri[]> filePicker;
+  private Uri cameraPhoto;
   private SaveRequest activeSave;
   private Reply permissionReply;
   private String pendingImportLink;
@@ -168,6 +174,25 @@ public final class MainActivity extends Activity {
       @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
         if (filePicker != null) filePicker.onReceiveValue(null);
         filePicker = callback;
+        if (params.isCaptureEnabled()) {
+          try {
+            File cameraDir = new File(getCacheDir(), "camera");
+            if (!cameraDir.isDirectory() && !cameraDir.mkdirs()) throw new IOException("无法创建拍照缓存");
+            File[] previous = cameraDir.listFiles();
+            if (previous != null) for (File photo : previous) {
+              if (System.currentTimeMillis() - photo.lastModified() > 86400000) photo.delete();
+            }
+            File photo = File.createTempFile("reference-", ".jpg", cameraDir);
+            cameraPhoto = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", photo);
+            Intent camera = new Intent(MediaStore.ACTION_IMAGE_CAPTURE).putExtra(MediaStore.EXTRA_OUTPUT, cameraPhoto)
+              .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            startActivityForResult(camera, TAKE_PHOTO);
+            return true;
+          } catch (ActivityNotFoundException | IOException error) {
+            cameraPhoto = null;
+            Toast.makeText(MainActivity.this, "无法打开相机，请选择已有图片", Toast.LENGTH_SHORT).show();
+          }
+        }
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE);
         String[] accepted = java.util.Arrays.stream(params.getAcceptTypes()).filter((type) -> type.contains("/")).toArray(String[]::new);
         intent.setType(accepted.length == 1 ? accepted[0] : "*/*");
@@ -306,6 +331,11 @@ public final class MainActivity extends Activity {
     if (request == PICK_FILE && filePicker != null) {
       filePicker.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
       filePicker = null;
+    }
+    if (request == TAKE_PHOTO && filePicker != null) {
+      filePicker.onReceiveValue(result == RESULT_OK && cameraPhoto != null ? new Uri[]{cameraPhoto} : null);
+      filePicker = null;
+      cameraPhoto = null;
     }
     if (request == SAVE_FILE && activeSave != null) {
       SaveRequest save = activeSave;

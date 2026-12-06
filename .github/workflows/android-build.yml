@@ -63,10 +63,9 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            cd android
-            ./gradlew :app:connectedDebugAndroidTest --console=plain
-            mkdir -p app/build/reports/screenshots
-            adb pull /sdcard/Android/data/com.oddlylabs.image/files/android-gallery.png app/build/reports/screenshots/
+            android/gradlew -p android :app:connectedDebugAndroidTest --console=plain
+            mkdir -p android/app/build/reports/screenshots
+            adb pull /sdcard/Android/data/com.oddlylabs.image/files/android-gallery.png android/app/build/reports/screenshots/
       - uses: actions/upload-artifact@v4
         if: always()
         with:
