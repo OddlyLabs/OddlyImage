@@ -1,0 +1,9 @@
+.gradle/
+build/
+app/build/
+app/src/main/assets/web/
+local.properties
+*.jks
+*.keystore
+captures/
+test-results/

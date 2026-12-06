@@ -1,0 +1,61 @@
+name: Sync Android with upstream
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * *'
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: android-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'OddlyLabs/OddlyImage'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Merge upstream on an isolated branch
+        id: sync
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          node android/scripts/sync-upstream.mjs --apply
+          branch=$(git branch --show-current)
+          echo "branch=$branch" >> "$GITHUB_OUTPUT"
+          if [[ "$branch" == sync/upstream-* ]]; then echo 'changed=true' >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/setup-node@v7
+        if: steps.sync.outputs.changed == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - uses: actions/setup-java@v5
+        if: steps.sync.outputs.changed == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+        if: steps.sync.outputs.changed == 'true'
+      - name: Check Android build
+        if: steps.sync.outputs.changed == 'true'
+        run: |
+          npm ci
+          node android/scripts/build-web.mjs
+          cd android
+          ./gradlew :app:assembleDebug --console=plain
+      - name: Open sync pull request
+        if: steps.sync.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ steps.sync.outputs.branch }}
+        run: |
+          git push origin "$BRANCH"
+          if ! gh pr view "$BRANCH" > /dev/null 2>&1; then
+            gh pr create --head "$BRANCH" --title '同步上游最新更新' --body-file android/sync-pr.md
+          fi
