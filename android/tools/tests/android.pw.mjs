@@ -75,6 +75,46 @@ test('桥接：同源 Request 保留请求体、请求头与方法', async ({ pa
   expect(result).toEqual({ method: 'POST', body: '同源请求内容', header: 'preserved' })
 })
 
+test('配置分享：生成客户端链接并通过原生入口重新导入', async ({ page, browser }) => {
+  await installNative(page)
+  const params = new URLSearchParams({ provider: 'openai', apiUrl: 'http://127.0.0.1:9328/api-no-cors', apiKey: 'shared-key', apiMode: 'images', model: 'gpt-image-1', profileName: '分享验证' })
+  await page.goto(`/web/index.html?${params}`)
+  await page.getByRole('button', { name: '导入', exact: true }).click()
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.__oddlyCopied = text } } })
+  })
+  await page.getByRole('button', { name: '设置', exact: true }).click()
+  await page.getByRole('button', { name: '复制导入配置「分享验证」的 URL', exact: true }).click()
+  await page.getByRole('button', { name: '包含 API Key', exact: true }).click()
+  await page.waitForFunction(() => Boolean(window.__oddlyCopied))
+  const link = await page.evaluate(() => window.__oddlyCopied)
+  expect(new URL(link).protocol).toBe('gpt-image-playground:')
+  expect(new URL(link).searchParams.get('apiKey')).toBe('shared-key')
+
+  const context = await browser.newContext({ viewport: { width: 393, height: 851 }, isMobile: true, hasTouch: true })
+  try {
+    const receiving = await context.newPage()
+    await installNative(receiving)
+    await receiving.goto(new URL('/web/index.html', page.url()).href)
+    await receiving.waitForFunction(() => Boolean(window.OddlyAndroid) && Boolean(document.querySelector('[contenteditable=true]')))
+    await receiving.evaluate((value) => {
+      const native = window.OddlyNative
+      const postMessage = native.postMessage
+      native.postMessage = (raw) => {
+        const message = JSON.parse(raw)
+        if (message.method !== 'consumeImportLink') return postMessage(raw)
+        native.onmessage({ data: JSON.stringify({ id: message.id, value }) })
+      }
+      window.dispatchEvent(new Event('oddly-import-link'))
+    }, link)
+    await receiving.getByRole('button', { name: '导入', exact: true }).click()
+    await receiving.getByRole('button', { name: '设置', exact: true }).click()
+    await expect(receiving.getByRole('button', { name: '复制导入配置「分享验证」的 URL', exact: true })).toBeVisible()
+    await expect(receiving.getByRole('textbox', { name: 'API URL', exact: true })).toHaveValue('http://127.0.0.1:9328/api-no-cors/v1')
+    await expect(receiving.locator('input[type=password]').first()).toHaveValue('shared-key')
+  } finally { await context.close() }
+})
+
 test('桥接：SSE 流、远程图片、取消与 HTTP 错误', async ({ page }) => {
   await installNative(page)
   await page.goto('/web/index.html')

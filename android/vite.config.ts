@@ -7,6 +7,7 @@ const pkg = JSON.parse(readFileSync('package.json', 'utf8'))
 const revision = readFileSync('android/version.properties', 'utf8').match(/^revision=(\d+)$/m)![1]
 const replacements = new Map([
   [resolve('src/lib/saveFile'), resolve('android/web/saveFile.ts')],
+  [resolve('src/lib/importLink'), resolve('android/web/importLink.ts')],
   [resolve('src/lib/releaseUpdates'), resolve('android/web/releaseUpdates.ts')],
   [resolve('src/hooks/useImportLinks'), resolve('android/web/useImportLinks.ts')],
 ])
